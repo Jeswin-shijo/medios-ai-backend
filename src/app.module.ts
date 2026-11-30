@@ -48,6 +48,7 @@ import { PatientSupportModule } from './modules/patient-support/support.module';
 import { OpdModule } from './modules/opd/opd.module';
 import { ReceptionModule } from './modules/reception/reception.module';
 import { AssistantModule } from './modules/assistant/assistant.module';
+import { NursingModule } from './modules/nursing/nursing.module';
 import { HealthController } from './health.controller';
 
 @Module({
@@ -107,6 +108,7 @@ import { HealthController } from './health.controller';
     OpdModule,
     ReceptionModule,
     AssistantModule,
+    NursingModule,
   ],
   controllers: [HealthController],
   // Guards run in this order: rate limit, then authentication, then role checks.
