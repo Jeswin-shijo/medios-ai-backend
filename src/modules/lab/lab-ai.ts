@@ -126,17 +126,30 @@ export class LabAiService {
       patient: { age: typeof patient?.age === 'number' ? patient.age : null, sex: sexOf(patient?.gender) },
     };
 
-    const task: StructuredTask<LabSummary> = { feature: 'labSummary', instructions: INSTRUCTIONS, input, schema: SCHEMA, validate: validateSummary, sample: () => template };
-    try {
-      const res = await this.ai.runStructured(task);
-      if (res.ok) {
-        const value = validateSummary(res.value);
-        if (value) return { ...value, sample: res.sample };
-      }
-    } catch (e) {
-      // Only the kind of failure: the message could carry what was sent.
-      this.logger.warn(`Lab AI request failed (${e instanceof Error ? e.name : typeof e}); using the template`);
-    }
-    return { ...template, sample: false };
+    return summariseLabFacts(this.ai, input, template, this.logger);
   }
+}
+
+/**
+ * The AI summary of one report's values; the template when the AI is off, slow or invalid.
+ * Also used for reports entered by hand (an older or outside report), which have no lab line.
+ */
+export async function summariseLabFacts(
+  ai: Pick<AiService, 'runStructured'>,
+  input: { test: string; parameters: Array<Omit<LabFact, 'value'> & { value: string | number }>; patient: { age: number | null; sex: string | null } },
+  template: LabSummary,
+  logger?: Logger,
+): Promise<LabSummaryResult> {
+  const task: StructuredTask<LabSummary> = { feature: 'labSummary', instructions: INSTRUCTIONS, input, schema: SCHEMA, validate: validateSummary, sample: () => template };
+  try {
+    const res = await ai.runStructured(task);
+    if (res.ok) {
+      const value = validateSummary(res.value);
+      if (value) return { ...value, sample: res.sample };
+    }
+  } catch (e) {
+    // Only the kind of failure: the message could carry what was sent.
+    logger?.warn(`Lab AI request failed (${e instanceof Error ? e.name : typeof e}); using the template`);
+  }
+  return { ...template, sample: false };
 }

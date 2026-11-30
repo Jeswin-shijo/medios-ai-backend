@@ -9,6 +9,7 @@ import { TasksAlertsModule } from '../tasks-alerts/tasks-alerts.module';
 import { LabAiService } from './lab-ai';
 import { LabBenchService } from './lab-bench.service';
 import { LabCoordinatorRegistration } from './lab-coordinator.registration';
+import { LabDelaysService } from './lab-delays.service';
 import { LabOrdersService } from './lab-orders.service';
 import { LabOverviewService } from './lab-overview.service';
 import { LabResultsService } from './lab-results.service';
@@ -45,6 +46,7 @@ import { LabSnapshot, LabSnapshotSchema } from './schemas/lab-snapshot.schema';
     LabBenchService,
     LabResultsService,
     LabOverviewService,
+    LabDelaysService,
     LabAiService,
     LabCoordinatorRegistration,
     LabScheduler,

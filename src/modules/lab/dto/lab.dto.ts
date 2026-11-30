@@ -23,6 +23,7 @@ import {
 import { LAB_TESTS, LabParameterDef, optionsMessage, textOption } from '../lab-catalogue';
 import { REJECT_REASONS } from '../lab-bench.service';
 import { LAB_PRIORITIES } from '../schemas/lab-request.schema';
+import { DELAY_REASONS, type DelayReasonKey } from '../lab-delays.service';
 
 const LAB_AREAS = ['ER', 'Ward', 'OPD'];
 const TEST_KEYS = LAB_TESTS.map((t) => t.key);
@@ -147,6 +148,15 @@ export class RejectDto {
   @Validate(NoteForOther)
   reason: string;
   @ApiPropertyOptional({ description: 'Required when the reason is "other"' }) @IsOptional() @Transform(trim) @IsString() @MaxLength(500) note?: string;
+}
+
+export class DelayReasonDto {
+  @ApiProperty({ enum: ['sample', 'line'], description: 'sample: collection or transport is late; line: processing or verification is late' })
+  @IsIn(['sample', 'line'])
+  kind: 'sample' | 'line';
+  @ApiProperty() @IsMongoId() id: string;
+  @ApiProperty({ enum: DELAY_REASONS }) @IsIn(DELAY_REASONS as readonly string[]) reason: DelayReasonKey;
+  @ApiPropertyOptional({ description: 'Required when the reason is "other"' }) @IsOptional() @Transform(trim) @IsString() @MaxLength(300) note?: string;
 }
 
 export class ResultsDto {

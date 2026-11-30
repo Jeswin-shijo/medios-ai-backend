@@ -394,6 +394,7 @@ describe('prescriptions into Pharmacy', () => {
     assert.deepEqual(r.warnings, ['Red: Raises INR sharply (warfarin with metronidazole)']);
     assert.equal(r.checkedMedicinesCount, 2);
     const none = await rxService.checkInteractions(['Tab Metformin 500 mg', 'Tab Cimetidine 400 mg']);
-    assert.deepEqual(none, { hasInteractions: false, warnings: [], checkedMedicinesCount: 2 });
+    // No uhid given: only the drug pairs are checked, and the answer says allergies were not.
+    assert.deepEqual(none, { allergiesChecked: false, hasInteractions: false, warnings: [], checkedMedicinesCount: 2 });
   });
 });

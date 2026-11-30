@@ -4,9 +4,10 @@ import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { actorOf } from '../beds/actor';
 import { UserRole } from '../users/schemas/user.schema';
-import { AckDto, AmendDto, AreaQueryDto, CollectDto, IdParam, OrderDto, ReasonDto, RejectDto, RequestsQueryDto, ResultsDto, SnapshotQueryDto } from './dto/lab.dto';
+import { AckDto, AmendDto, DelayReasonDto, AreaQueryDto, CollectDto, IdParam, OrderDto, ReasonDto, RejectDto, RequestsQueryDto, ResultsDto, SnapshotQueryDto } from './dto/lab.dto';
 import { LabBenchService, REJECT_REASONS } from './lab-bench.service';
 import { COLLECT_MINUTES, LAB_TESTS, TUBE_LABEL, TUBE_ORDER, rangeText } from './lab-catalogue';
+import { LabDelaysService } from './lab-delays.service';
 import { LabOrdersService } from './lab-orders.service';
 import { LabOverviewService } from './lab-overview.service';
 import { LabResultsService } from './lab-results.service';
@@ -39,6 +40,7 @@ export class LabController {
     private readonly results: LabResultsService,
     private readonly settings: LabSettingsService,
     private readonly overview: LabOverviewService,
+    private readonly delaysService: LabDelaysService,
   ) {}
 
   // ---------- reference data ----------
@@ -71,6 +73,22 @@ export class LabController {
       tubes: TUBE_ORDER.map((key) => ({ key, label: TUBE_LABEL[key] })),
       rejectionReasons: REJECT_REASONS,
     };
+  }
+
+  @Get('delays')
+  @Roles(...LAB_READ)
+  @ApiOperation({ summary: 'Time per step (collection, transport, processing, verification), the bottleneck, work late now and delay reasons' })
+  getDelays() {
+    return this.delaysService.delays();
+  }
+
+  @Post('delays/reason')
+  @Roles(...LAB_COLLECT)
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Record why a sample or a test is late' })
+  async setDelayReason(@CurrentUser() user: any, @Body() dto: DelayReasonDto) {
+    await this.delaysService.setReason(actorOf(user), dto.kind, dto.id, dto.reason, dto.note);
+    return { ok: true };
   }
 
   @Get('overview')

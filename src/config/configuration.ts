@@ -42,8 +42,12 @@ export default () => ({
     // Set when running behind a reverse proxy so rate limits see client IPs.
     trustProxy: process.env.TRUST_PROXY === 'true',
   },
+  
   cors: {
-    origins: list(process.env.CORS_ORIGIN, 'http://localhost:5173'),
+    origins: list(
+      process.env.CORS_ORIGIN,
+      'http://localhost:5173,http://localhost:5174',
+    ),
   },
   callAgent: {
     // Who runs the voice conversation: 'snapserve' (real calls), 'simulated'

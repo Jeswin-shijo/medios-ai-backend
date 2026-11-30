@@ -1,3 +1,4 @@
+import { recordOnTimeline } from '../timeline/timeline-record';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
@@ -66,15 +67,35 @@ export class ConsultationsService {
   ): Promise<ConsultationDocument> {
     const { id, _id, ...fields } = data;
     const existingId = id ?? _id;
+    let saved: ConsultationDocument;
     if (existingId) {
       const existing = await this.consultationModel.findById(existingId).exec();
       if (!existing) throw new NotFoundException(`Consultation ${existingId} not found`);
       Object.assign(existing, fields);
-      return existing.save();
+      saved = await existing.save();
+    } else {
+      saved = await new this.consultationModel({ ...fields, doctor: fields.doctor || doctorName }).save();
     }
+    await this.toTimeline(saved);
+    return saved;
+  }
 
-    const created = new this.consultationModel({ ...fields, doctor: fields.doctor || doctorName });
-    return created.save();
+  /** The visit on the patient's timeline, kept in step with the note (draft or final). */
+  private toTimeline(c: ConsultationDocument): Promise<void> {
+    const firstLine = (s?: string) => (s ?? '').split('\n').map((l) => l.trim()).find(Boolean) ?? '';
+    return recordOnTimeline(this.consultationModel.db, {
+      uhid: c.uhid,
+      date: c.visitDate,
+      time: c.visitTime,
+      category: 'Consultation',
+      title: `${c.visitType || 'Consultation'}${c.department ? ` · ${c.department}` : ''}`,
+      subtitle: (firstLine(c.assessment) || c.reason || firstLine(c.subjective)).slice(0, 200),
+      doctor: c.doctor,
+      department: c.department,
+      status: c.isFinal ? 'Completed' : 'In Progress',
+      source: 'consultation',
+      sourceId: String(c._id),
+    });
   }
 
   async searchIcd10(query?: string) {

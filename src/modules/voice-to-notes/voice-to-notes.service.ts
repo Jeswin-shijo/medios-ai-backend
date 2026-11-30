@@ -1,50 +1,65 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
+import { InjectModel } from '@nestjs/mongoose';
+import { Model } from 'mongoose';
+import { providerErrorReason } from '../ai/ai-failure';
+import { AiService } from '../ai/ai.service';
+import { Patient, PatientDocument } from '../patients/schemas/patient.schema';
+import { SourceLanguage, VoiceNote, templateVoiceNote, voiceNoteTask } from './voice-note-ai';
+
+/** Where the note came from: the real AI, the canned sample (AI_PROVIDER=sample) or the plain transcript (AI off or failed). */
+export type VoiceNoteSource = 'ai' | 'sample' | 'transcript';
+
+export interface VoiceNoteResult extends VoiceNote {
+  source: VoiceNoteSource;
+  /** Why the AI was not used, when source is 'transcript'. */
+  reason?: string;
+}
+
+const sexOf = (g: unknown): 'M' | 'F' | 'Other' | null => {
+  const s = typeof g === 'string' ? g.trim().toLowerCase() : '';
+  return s === 'male' || s === 'm' ? 'M' : s === 'female' || s === 'f' ? 'F' : s ? 'Other' : null;
+};
+
+const REASONS: Record<string, string> = {
+  off: 'AI is off: turn on Voice-to-Notes in Settings → AI, or set AI_PROVIDER=claude and ANTHROPIC_API_KEY on the server.',
+  timeout: 'The AI took too long. Try again, or record a shorter part.',
+  invalid: 'The AI answer could not be used. Try again.',
+  provider_error: 'The AI service returned an error. Check the API key and try again.',
+};
 
 @Injectable()
 export class VoiceToNotesService {
-  async transcribeAudio(input: { audioUrl?: string; rawText?: string; language?: string }) {
-    // Returns diarized conversation transcript
-    const transcript =
-      input.rawText ||
-      `[00:00] Dr. Shajin: Good morning, Arun. How are you feeling today since our last visit?
-[00:05] Arun Kumar: Good morning, Doctor. I've been mostly alright, but I still get occasional morning headaches, and by mid-afternoon I feel quite fatigued.
-[00:15] Dr. Shajin: Understood. Have you been regularly taking your Metformin 500mg after breakfast and dinner?
-[00:22] Arun Kumar: Honestly, I missed a few doses over the past two weeks when I was traveling for work.
-[00:30] Dr. Shajin: Let's check your vitals. Blood pressure is 138 over 88 mmHg. Heart rate is 78 bpm. Lungs are clear.
-[00:45] Dr. Shajin: Your blood sugar fasting came out to 128 mg/dL. We will add Telmisartan 40mg once daily to manage the blood pressure and continue Metformin without skipping. Let's also order an HbA1c and Serum Creatinine.
-[01:05] Arun Kumar: Sure Doctor, I will be more disciplined with my medications.`;
+  private readonly logger = new Logger(VoiceToNotesService.name);
 
-    return {
-      durationSeconds: 78,
-      detectedLanguage: input.language || 'en-IN',
-      confidence: 0.98,
+  constructor(
+    private readonly ai: AiService,
+    @InjectModel(Patient.name) private readonly patients: Model<PatientDocument>,
+  ) {}
+
+  /** Turns a raw transcript (any supported language, or mixed) into a standard English clinical note. */
+  async structure(input: { transcript: string; language: SourceLanguage; template?: string; uhid?: string }): Promise<VoiceNoteResult> {
+    const transcript = input.transcript.trim();
+    // Only age and sex leave the system, never the name or UHID.
+    const patient = input.uhid ? await this.patients.findOne({ uhid: input.uhid }).select('age gender').lean().exec() : null;
+    const task = voiceNoteTask({
       transcript,
-      speakers: ['Dr. Shajin (Doctor)', 'Arun Kumar (Patient)'],
-    };
-  }
+      language: input.language,
+      template: input.template?.trim() || 'SOAP',
+      patient: { age: typeof patient?.age === 'number' ? patient.age : null, sex: sexOf(patient?.gender) },
+    });
 
-  async generateSoapFromTranscript(transcript: string) {
-    return {
-      soapNote: {
-        subjective:
-          '45-year-old male with Type 2 Diabetes and Hypertension presents for follow-up. Complains of morning headaches and afternoon fatigue. Admits to missing Metformin doses during recent work travel.',
-        objective:
-          'BP: 138/88 mmHg, HR: 78 bpm, SpO2: 98%, Temp: 98.4°F.\nRS: Clear bilaterally.\nCVS: S1/S2 audible, no murmurs.',
-        assessment:
-          '1. Type 2 Diabetes Mellitus - sub-optimally controlled secondary to partial medication non-adherence.\n2. Essential Hypertension - Stage 1, mildly elevated.',
-        plan:
-          '1. Reinforce adherence to Metformin 500mg BD after meals.\n2. Initiate Telmisartan 40mg OD morning for blood pressure control.\n3. Investigations ordered: HbA1c, Fasting Blood Glucose, Serum Creatinine, Lipid Profile.\n4. Follow-up review scheduled in 4 weeks.',
-      },
-      icd10: [
-        { code: 'I10', description: 'Essential (primary) hypertension' },
-        { code: 'E11.9', description: 'Type 2 diabetes mellitus without complications' },
-      ],
-      actionItems: [
-        { task: 'Send Lab Order to Phlebotomy for HbA1c & Creatinine', priority: 'High', due: 'Today' },
-        { task: 'Transmit Prescription to Hospital Pharmacy', priority: 'High', due: 'Today' },
-        { task: 'Schedule 4-week recall visit for BP & Sugar review', priority: 'Medium', due: 'Today' },
-      ],
-    };
+    try {
+      const res = await this.ai.runStructured(task);
+      if (res.ok === true) return { ...res.value, source: res.sample ? 'sample' : 'ai' };
+      const { failure, detail } = res as Extract<typeof res, { ok: false }>;
+      if (failure !== 'off') this.logger.warn(`Voice note AI failed: ${failure}`);
+      const reason = failure === 'provider_error' ? providerErrorReason(detail, REASONS[failure]) : REASONS[failure];
+      return { ...templateVoiceNote(transcript), source: 'transcript', reason };
+    } catch (e) {
+      // Only the kind of failure: the message could carry what was sent.
+      this.logger.warn(`Voice note AI request failed (${e instanceof Error ? e.name : typeof e})`);
+      return { ...templateVoiceNote(transcript), source: 'transcript', reason: REASONS.provider_error };
+    }
   }
 
   getTemplates() {

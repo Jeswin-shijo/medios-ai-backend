@@ -25,5 +25,40 @@ services:
     depends_on:
       - mongodb
 
+  # The API in a container. Off by default so `docker compose up -d` still starts only the
+  # database for local development (npm run start:dev). Start it with:
+  #   docker compose --profile app up -d --build
+  # Stop `npm run start:dev` first: both use port 4000.
+  api:
+    profiles: ['app']
+    build:
+      context: .
+      secrets: [extra_ca]
+    image: medios-api
+    container_name: medios-api
+    restart: always
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      # Inside Docker the database is the `mongodb` service, not localhost.
+      MONGODB_URI: mongodb://mongodb:27017/medios_hospital
+      # Plain http on this machine. Behind HTTPS (a real server), set COOKIE_SECURE=true and TRUST_PROXY=true.
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      TRUST_PROXY: ${TRUST_PROXY:-false}
+      # Trust the same extra root certificate at run time (the Claude API calls go through it too).
+      NODE_EXTRA_CA_CERTS: /etc/medios/extra-ca.pem
+    volumes:
+      - ${EXTRA_CA_FILE:-./certs/none.pem}:/etc/medios/extra-ca.pem:ro
+    ports:
+      - '4000:4000'
+    depends_on:
+      - mongodb
+
 volumes:
   mongodb_data:
+
+# Only for building the API image: a root certificate to trust when an antivirus or proxy
+# inspects HTTPS. On this PC: EXTRA_CA_FILE=./certs/extra-ca.pem (Avast). Elsewhere: empty file.
+secrets:
+  extra_ca:
+    file: ${EXTRA_CA_FILE:-./certs/none.pem}

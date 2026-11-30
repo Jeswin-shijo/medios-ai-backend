@@ -48,9 +48,10 @@ export class PrescriptionsController {
   }
 
   @Post('check-interactions')
-  @ApiOperation({ summary: 'Check drug interactions between medicines' })
-  async checkInteractions(@Body('medicines') medicines: string[]) {
-    return this.prescriptionsService.checkInteractions(medicines || []);
+  @ApiOperation({ summary: 'Check drug interactions between medicines, and the patient\'s recorded allergies when uhid is given' })
+  async checkInteractions(@Body('medicines') medicines: string[], @Body('uhid') uhid?: string) {
+    const names = Array.isArray(medicines) ? medicines.filter((m) => typeof m === 'string').slice(0, 50) : [];
+    return this.prescriptionsService.checkInteractions(names, typeof uhid === 'string' && uhid.trim() ? uhid.trim() : undefined);
   }
 
   @Get('alternatives/:medicine')

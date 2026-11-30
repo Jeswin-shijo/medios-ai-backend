@@ -1,3 +1,4 @@
+import { labReportOnTimeline } from '../timeline/timeline-record';
 import { Types, Model } from 'mongoose';
 import { clinicNow, displayDate, displayDateTime, displayTime } from '../../common/utils/clinic-time';
 import { LabReportDocument } from '../lab-reports/schemas/lab-report.schema';
@@ -53,5 +54,7 @@ export async function writeLabReport(
     report = await reports.create({ ...fields, date: displayDate(now), time: displayTime(now) });
     await lines.updateOne({ _id: line._id }, { $set: { reportId: report._id } }).exec();
   }
+  // On the patient's timeline too; an amendment updates the same event.
+  await labReportOnTimeline(reports.db, report);
   return report._id as Types.ObjectId;
 }

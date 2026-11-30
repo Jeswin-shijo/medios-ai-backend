@@ -252,6 +252,14 @@ export class PharmacyController {
     return { stock: await this.stock.stock(q.store) };
   }
 
+  @Get('stock/reorder-draft')
+  @Roles(...PHARMACY_STOCK)
+  @ApiOperation({ summary: 'A supplier email (and .eml file) ordering every product below its reorder level; nothing is sent' })
+  reorderDraft(@CurrentUser() user: any, @Query('to') to?: string) {
+    const email = typeof to === 'string' && /^[^\s@<>]{1,64}@[^\s@<>]{1,190}$/.test(to.trim()) ? to.trim() : 'supplier@example.com';
+    return this.stock.reorderDraft(email, user?.name ? `${user.name}` : 'Pharmacy');
+  }
+
   @Get('stock/movements')
   @Roles(...PHARMACY_READ)
   @ApiOperation({ summary: 'Stock movements, newest first' })

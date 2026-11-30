@@ -435,6 +435,23 @@ export function nameChecks(names: string[]): FlagDraft[] {
   return out;
 }
 
+/** Allergy flags for typed names the list recognises, against the patient's recorded allergies. */
+export function allergyNameChecks(names: string[], allergies: string[]): FlagDraft[] {
+  const out: FlagDraft[] = [];
+  const seen = new Set<string>();
+  for (const n of names) {
+    const med = matchMedicine(n);
+    if (!med) continue;
+    for (const f of allergyFlags(med, allergies)) {
+      if (!seen.has(f.key)) {
+        seen.add(f.key);
+        out.push(f);
+      }
+    }
+  }
+  return out;
+}
+
 // ---------- merging and gates ----------
 
 export function mergeFlags(

@@ -73,7 +73,10 @@ describe('LabBenchService', () => {
     const lines = (await m.LabLine.find({ _id: { $in: s.lines } }).lean()) as any[];
     assert.ok(lines.every((l) => l.status === 'collected'));
     const [msg] = await sent('lab.collected');
-    assert.deepEqual(msg.payload, { requestId: r.id, sampleId: String(s._id), sampleNumber: edta.number, tube: 'edta', tests: ['cbc'] });
+    const { receiveBy, ...rest } = msg.payload;
+    assert.deepEqual(rest, { requestId: r.id, sampleId: String(s._id), sampleNumber: edta.number, tube: 'edta', tests: ['cbc'] });
+    // The transport clock's due: collected + the STAT transport target (15 min).
+    assert.equal(new Date(receiveBy).getTime() - new Date(s.collectedRealAt).getTime(), 15 * 60_000);
     assert.ok(!msg.summary.includes('Ravi') && msg.summary.includes(edta.number) && msg.summary.length <= 140);
     assert.equal((await sent('lab.collection-done')).length, 0, 'the serum tube is still waiting');
     await bench.collect(NURSE, r.samples.find((s2) => s2.tube === 'serum')!.number);

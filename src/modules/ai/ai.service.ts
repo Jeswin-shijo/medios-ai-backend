@@ -27,7 +27,7 @@ export class AiService {
     }
 
     const controller = new AbortController();
-    const timeoutMs = this.config.get<number>('ai.timeoutMs') ?? 8000;
+    const timeoutMs = task.timeoutMs ?? this.config.get<number>('ai.timeoutMs') ?? 8000;
     let timer: NodeJS.Timeout;
     const timedOut = new Promise<never>((_, reject) => {
       timer = setTimeout(() => {
@@ -37,7 +37,7 @@ export class AiService {
     });
     try {
       const raw = await Promise.race([
-        this.provider.complete({ instructions: task.instructions, input: task.input, schema: task.schema, signal: controller.signal }),
+        this.provider.complete({ instructions: task.instructions, input: task.input, images: task.images, schema: task.schema, signal: controller.signal }),
         timedOut,
       ]);
       const value = task.validate(raw);

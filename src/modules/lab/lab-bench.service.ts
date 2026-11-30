@@ -5,7 +5,7 @@ import { clinicNow } from '../../common/utils/clinic-time';
 import type { Actor } from '../beds/actor';
 import type { Priority as CasePriority } from '../coordinator/coordinator-types';
 import { MessagesService } from '../coordinator/messages.service';
-import { COLLECT_MINUTES, Priority, TUBE_LABEL, testByKey } from './lab-catalogue';
+import { COLLECT_MINUTES, Priority, TRANSPORT_MINUTES, TUBE_LABEL, testByKey } from './lab-catalogue';
 import { LabOrdersService, escalateAt } from './lab-orders.service';
 import { LabLine, LabLineDocument } from './schemas/lab-line.schema';
 import { LabArea } from './schemas/lab-location.schema';
@@ -147,7 +147,15 @@ export class LabBenchService {
       type: 'lab.collected',
       priority: CASE_PRIORITY[request.priority],
       summary: cut(`${request.number}: ${claimed.number} collected (${TUBE_LABEL[claimed.tube]}: ${tests.map((t) => testByKey(t)?.label ?? t).join(', ')})`),
-      payload: { requestId: String(request._id), sampleId: String(claimed._id), sampleNumber: claimed.number, tube: claimed.tube, tests },
+      payload: {
+        requestId: String(request._id),
+        sampleId: String(claimed._id),
+        sampleNumber: claimed.number,
+        tube: claimed.tube,
+        tests,
+        // When the transport clock escalates if the sample has not reached the lab.
+        receiveBy: new Date((claimed.collectedRealAt ?? new Date()).getTime() + TRANSPORT_MINUTES[request.priority] * MIN_MS),
+      },
       dedupeKey: `lab.collected:${claimed._id}`,
     });
 
@@ -164,7 +172,7 @@ export class LabBenchService {
     const notCollected = () => new ConflictException("This sample hasn't been collected, or was already received.");
     if (sample.status !== 'collected') throw notCollected();
     const claimed = await this.samples
-      .findOneAndUpdate({ _id: sample._id, status: 'collected' }, { $set: { status: 'received', received: { by: actor.name, at: clinicNow() } } }, { new: true })
+      .findOneAndUpdate({ _id: sample._id, status: 'collected' }, { $set: { status: 'received', received: { by: actor.name, at: clinicNow() }, receivedRealAt: new Date() } }, { new: true })
       .exec();
     if (!claimed) throw notCollected();
     await this.lines.updateMany({ _id: { $in: claimed.lines }, status: 'collected' }, { $set: { status: 'received' } }).exec();

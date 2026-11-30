@@ -159,6 +159,8 @@ export function testByKey(key: string): LabTestDef | undefined {
 }
 
 export const COLLECT_MINUTES: Record<Priority, number> = { stat: 15, urgent: 60, routine: 240 };
+/** Minutes a collected sample may take to reach the lab before the transport clock escalates. */
+export const TRANSPORT_MINUTES: Record<Priority, number> = { stat: 15, urgent: 30, routine: 60 };
 
 export type CriticalLimit = { low?: number; high?: number; anyAbnormalText?: true };
 

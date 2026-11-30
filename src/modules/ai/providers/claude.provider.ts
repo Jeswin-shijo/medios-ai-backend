@@ -16,6 +16,16 @@ export interface ClaudeConfig {
   model: string;
 }
 
+/** Plain JSON text, or the images first and then the JSON when the task has images. */
+function userContent(req: AiCompletionRequest): string | any[] {
+  const text = JSON.stringify(req.input);
+  if (!req.images?.length) return text;
+  return [
+    ...req.images.map((img) => ({ type: 'image', source: { type: 'base64', media_type: img.mediaType, data: img.data } })),
+    { type: 'text', text },
+  ];
+}
+
 export class ClaudeAiProvider implements AiProvider {
   readonly name = 'claude';
   readonly model: string;
@@ -33,7 +43,7 @@ export class ClaudeAiProvider implements AiProvider {
         model: this.model,
         max_tokens: 16000,
         system: req.instructions,
-        messages: [{ role: 'user', content: JSON.stringify(req.input) }],
+        messages: [{ role: 'user', content: userContent(req) }],
         output_config: { effort: 'low', format: { type: 'json_schema', schema: req.schema } },
         // If the model declines or is unavailable, the API retries on its default fallback.
         betas: ['server-side-fallback-2026-07-01'],

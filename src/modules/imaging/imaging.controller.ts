@@ -7,6 +7,7 @@ import {
   Param,
   Query,
 } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiQuery } from '@nestjs/swagger';
 import { ImagingService } from './imaging.service';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
@@ -40,6 +41,14 @@ export class ImagingController {
   @ApiOperation({ summary: 'Add a new imaging study record' })
   async create(@Body() body: any) {
     return this.imagingService.create(body);
+  }
+
+  @Post(':id/ai-read')
+  @Roles(UserRole.DOCTOR, UserRole.ADMIN, UserRole.NURSE)
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @ApiOperation({ summary: 'Have the AI read the study images (preliminary read for the radiologist)' })
+  async aiRead(@Param('id') id: string) {
+    return this.imagingService.readImages(id);
   }
 
   @Patch(':id/report')

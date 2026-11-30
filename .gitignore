@@ -23,3 +23,7 @@ lerna-debug.log*
 .vscode
 *.sublime-project
 *.sublime-workspace
+
+# Local CA certificates (antivirus HTTPS scanning) used only while building the Docker image
+/certs/*.pem
+!/certs/none.pem

@@ -1,5 +1,6 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document, Schema as MongooseSchema, Types } from 'mongoose';
+import type { LabDelayReason } from './lab-sample.schema';
 
 export type LabLineDocument = LabLine & Document;
 export const LAB_LINE_STATUSES = ['ordered', 'collected', 'received', 'awaiting-validation', 'released', 'cancelled'] as const;
@@ -27,6 +28,10 @@ export class LabLine {
   @Prop({ type: [Object], default: [] }) results: LabResultRow[];
   @Prop({ type: Object }) enteredBy?: { id: string; name: string };
   @Prop({ type: Date }) enteredAt?: Date;
+  /** Real time of the first entry of results: the processing and verification figures use it. */
+  @Prop({ type: Date }) enteredRealAt?: Date;
+  /** Why processing or verification ran late, picked by staff on the Delays tab. */
+  @Prop({ type: { stage: String, reason: String, note: String, by: String, at: Date }, _id: false }) delayReason?: LabDelayReason;
   @Prop({ type: Object }) validatedBy?: { id: string; name: string };
   @Prop({ type: Date }) releasedAt?: Date;
   /** Real time of the FIRST release (version 1); every turnaround and on-time figure uses it, so an amendment never changes them. */

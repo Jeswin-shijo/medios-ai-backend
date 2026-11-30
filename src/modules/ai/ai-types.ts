@@ -1,6 +1,11 @@
 export type AiProviderName = 'none' | 'sample' | 'claude';
-export type AiFeature = 'bedSuggestions' | 'coordinatorChat' | 'erAssist' | 'labSummary' | 'pharmacyExplain' | 'schedulingSummary' | 'revenueExplain' | 'revenueSummary' | 'dischargeCourse' | 'dischargeSummary' | 'supportSummary';
+export type AiFeature = 'bedSuggestions' | 'coordinatorChat' | 'erAssist' | 'labSummary' | 'pharmacyExplain' | 'schedulingSummary' | 'revenueExplain' | 'revenueSummary' | 'dischargeCourse' | 'dischargeSummary' | 'supportSummary' | 'voiceToNotes' | 'useClinicalSuggestions' | 'imagingRead';
 export type AiFailure = 'off' | 'timeout' | 'invalid' | 'provider_error';
+
+export interface AiImage {
+  mediaType: 'image/jpeg' | 'image/png' | 'image/gif' | 'image/webp';
+  data: string;
+}
 
 /** One structured question for the AI; each feature builds its own. */
 export interface StructuredTask<T> {
@@ -13,6 +18,10 @@ export interface StructuredTask<T> {
   schema: Record<string, unknown>;
   /** Returns null when the answer is invalid. */
   validate(raw: unknown): T | null;
+  /** Images sent before the JSON input (e.g. an X-ray), base64 without the data: prefix. */
+  images?: AiImage[];
+  /** Overrides AI_TIMEOUT_MS for a task that needs longer (e.g. a whole consultation transcript). */
+  timeoutMs?: number;
   /** What the 'sample' provider returns. */
   sample(): T;
 }

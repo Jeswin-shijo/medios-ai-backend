@@ -69,6 +69,22 @@ export class ImagingStudy {
   @Prop()
   confidenceScore?: number;
 
+  /** The AI's preliminary read of the images (imaging-ai.ts); never the radiologist's report. */
+  @Prop({ type: Object, default: null })
+  aiRead?: {
+    status: 'done' | 'failed';
+    findings: string[];
+    impression: string;
+    confidence: number;
+    limitations: string[];
+    imageQuality: string;
+    sample: boolean;
+    model: string;
+    readAt: string;
+    imagesRead: number;
+    reason?: string;
+  } | null;
+
   @Prop({ type: RadiologistReport })
   radiologistReport?: RadiologistReport;
 }

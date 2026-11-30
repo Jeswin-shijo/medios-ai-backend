@@ -128,7 +128,7 @@ describe('GET catalogue', () => {
   test('text parameters carry their options (normal first); numeric ones carry null', async () => {
     const { LabController } = await import('./lab.controller');
     const settings = { getTargets: async () => ({}) } as any;
-    const out = await new LabController(null as any, null as any, null as any, settings, null as any).catalogue();
+    const out = await new LabController(null as any, null as any, null as any, settings, null as any, null as any).catalogue();
     const param = (test: string, name: string) => out.tests.find((t) => t.key === test)!.parameters.find((p) => p.name === name)!;
     assert.deepEqual(param('blood-culture', 'Result').options, ['No growth', 'Growth']);
     assert.deepEqual(param('urine', 'Sugar').options, ['Nil', 'Trace', '1+', '2+', '3+', '4+']);

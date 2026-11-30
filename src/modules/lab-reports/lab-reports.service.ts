@@ -1,4 +1,7 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { labReportOnTimeline } from '../timeline/timeline-record';
+import { Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
+import { AiService } from '../ai/ai.service';
+import { LabFact, summariseLabFacts, templateSummary } from '../lab/lab-ai';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { LabTestReport, LabReportDocument } from './schemas/lab-report.schema';
@@ -25,11 +28,16 @@ const timeValue = (time?: string) => {
   return h * 60 + Number(m[2]);
 };
 
+const FLAG: Record<string, LabFact['flag']> = { High: 'high', Low: 'low', Critical: 'abnormal', Abnormal: 'abnormal' };
+
 @Injectable()
 export class LabReportsService {
+  private readonly logger = new Logger(LabReportsService.name);
+
   constructor(
     @InjectModel(LabTestReport.name)
     private labReportModel: Model<LabReportDocument>,
+    @Optional() private readonly ai?: AiService,
   ) {}
 
   async findAll(query: { uhid?: string; category?: string; status?: string }): Promise<LabTestReport[]> {
@@ -48,8 +56,33 @@ export class LabReportsService {
   }
 
   async create(data: Partial<LabTestReport>): Promise<LabReportDocument> {
-    const created = new this.labReportModel(data);
-    return created.save();
+    // A report entered by hand (an older or outside report) gets the same summary a released one does:
+    // the fixed template at once, then the AI's when it answers.
+    const facts = (data.aiSummary ? [] : (data.groups ?? []).flatMap((g: any) => g?.parameters ?? [])).map(
+      (p: any): LabFact => ({ name: String(p.name ?? ''), value: p.result ?? '', unit: String(p.unit ?? ''), referenceRange: String(p.referenceRange ?? ''), flag: FLAG[p.status] ?? 'normal', critical: p.status === 'Critical' }),
+    );
+    if (facts.length) data = { ...data, aiSummary: { ...templateSummary(facts), sample: false } as any };
+    const saved = await new this.labReportModel(data).save();
+    await labReportOnTimeline(this.labReportModel.db, saved);
+    if (facts.length && this.ai) void this.summarise(saved, facts);
+    return saved;
+  }
+
+  private async summarise(report: LabReportDocument, facts: LabFact[]): Promise<void> {
+    try {
+      const patient: any = await this.labReportModel.db.models.Patient?.findOne({ uhid: report.uhid }).select('age gender').lean().exec();
+      const g = String(patient?.gender ?? '').toLowerCase();
+      const sex = g.startsWith('f') ? 'F' : g.startsWith('m') ? 'M' : g ? 'Other' : null;
+      const summary = await summariseLabFacts(
+        this.ai!,
+        { test: report.testName, parameters: facts, patient: { age: typeof patient?.age === 'number' ? patient.age : null, sex } },
+        templateSummary(facts),
+        this.logger,
+      );
+      await this.labReportModel.updateOne({ _id: report._id }, { $set: { aiSummary: summary } }).exec();
+    } catch (e) {
+      this.logger.warn(`AI summary of a hand-entered report failed (${e instanceof Error ? e.name : typeof e}); the template stays`);
+    }
   }
 
   /**

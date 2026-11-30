@@ -68,7 +68,7 @@ export class LabResultsService {
       .findOneAndUpdate(
         { _id: line._id, status: 'received' },
         {
-          $set: { status: 'awaiting-validation', results: rows, enteredBy: { id: actor.id, name: actor.name }, enteredAt: clinicNow() },
+          $set: { status: 'awaiting-validation', results: rows, enteredBy: { id: actor.id, name: actor.name }, enteredAt: clinicNow(), enteredRealAt: new Date() },
           $unset: { sentBack: '' },
         },
       )
@@ -89,7 +89,7 @@ export class LabResultsService {
     // A rejected amendment goes back to the released result; a first entry goes back to the bench.
     const update = last
       ? { $set: { status: 'released', results: last.results, enteredBy: last.enteredBy, enteredAt: last.enteredAt }, $unset: { pendingAmendReason: '', sentBack: '' } }
-      : { $set: { status: 'received', results: [], sentBack }, $unset: { enteredBy: '', enteredAt: '' } };
+      : { $set: { status: 'received', results: [], sentBack }, $unset: { enteredBy: '', enteredAt: '', enteredRealAt: '' } };
     const done = await this.lines.findOneAndUpdate({ _id: line._id, status: 'awaiting-validation' }, update).exec();
     if (!done) throw cannot();
   }

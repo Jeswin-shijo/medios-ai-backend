@@ -4,7 +4,7 @@ import { Model } from 'mongoose';
 import { AgentRegistry } from '../coordinator/agent-registry';
 import { AgentDefinition, ClockDef, MessageTypeDef } from '../coordinator/coordinator-types';
 import { MessagesService } from '../coordinator/messages.service';
-import { testByKey } from './lab-catalogue';
+import { TRANSPORT_MINUTES, testByKey } from './lab-catalogue';
 import { LabOrdersService } from './lab-orders.service';
 import { LabLine, LabLineDocument } from './schemas/lab-line.schema';
 import { LabRequest, LabRequestDocument } from './schemas/lab-request.schema';
@@ -87,6 +87,23 @@ export const LAB_CLOCKS: ClockDef[] = [
     dueFrom: date('recollectBy'),
     refFrom: byRequest,
     detailFrom: requestDetail,
+  },
+  {
+    // Collected but not yet in the lab: one clock per sample, stopped when it is received or rejected.
+    key: 'lab-transport',
+    agent: 'lab',
+    label: 'Sample transport to the lab',
+    startOn: 'lab.collected',
+    stopOn: ['lab.received', 'lab.rejected'],
+    minutes: TRANSPORT_MINUTES.routine,
+    ladder: 'lab',
+    dueFrom: date('receiveBy'),
+    refFrom: (_t, p) => str(p.sampleId),
+    detailFrom: (p) => {
+      const number = str(p.sampleNumber);
+      const tests = Array.isArray(p.tests) ? p.tests.filter((x): x is string => typeof x === 'string').map(labelOf) : [];
+      return number ? [number, ...(tests.length ? [tests.slice(0, DETAIL_TESTS).join(', ')] : [])].join(' · ') : null;
+    },
   },
   {
     key: 'lab-tat',

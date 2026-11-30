@@ -1,3 +1,4 @@
+import { HospitalInfo, ReorderDraft, reorderDraft, reorderEml } from './pharmacy-reorder';
 import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, isValidObjectId } from 'mongoose';
@@ -101,6 +102,16 @@ export class PharmacyStockService {
       .aggregate<{ total: number }>([{ $match: { product, store, expiry: { $gte: today() }, quantity: { $gt: 0 } } }, { $group: { _id: null, total: { $sum: '$quantity' } } }])
       .exec();
     return row?.total ?? 0;
+  }
+
+  /** The supplier email for everything below its reorder level (both stores), with the hospital's details. */
+  async reorderDraft(to: string, sender: string): Promise<ReorderDraft & { eml: string }> {
+    const settings = this.batches.db.models.HospitalSettings as Model<any> | undefined;
+    const doc = settings ? await settings.findOne().select('hospital').lean<{ hospital?: HospitalInfo }>().exec() : null;
+    const hospital = doc?.hospital ?? {};
+    const draft = reorderDraft(await this.stock(), hospital, to, new Date(), sender);
+    const from = hospital.email ? `${hospital.name ?? 'Pharmacy'} <${hospital.email}>` : 'pharmacy@hospital.local';
+    return { ...draft, eml: reorderEml(draft, from) };
   }
 
   async stock(store?: string): Promise<StockRow[]> {

@@ -1,4 +1,4 @@
-import { AiProviderName } from './ai-types';
+import { AiImage, AiProviderName } from './ai-types';
 
 // An AI provider answers one structured request. Which one runs is picked by AI_PROVIDER
 // (see ai.module.ts); the AiService adds the timeout, validation and the Settings switch.
@@ -8,6 +8,7 @@ export const AI_PROVIDER = Symbol('AI_PROVIDER');
 export interface AiCompletionRequest {
   instructions: string;
   input: Record<string, unknown>;
+  images?: AiImage[];
   schema: Record<string, unknown>;
   signal: AbortSignal;
 }
