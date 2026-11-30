@@ -10,6 +10,12 @@ import { CLIENT_HEADER } from './common/guards/client-header.guard';
 
 async function bootstrap() {
   const logger = new Logger('MediOS-Bootstrap');
+  // The live server always runs on the real date. A demo CLINIC_DATE left in its settings would put
+  // "today" months away from the web app's real date (and reject valid discharge times, for example).
+  if (process.env.NODE_ENV === 'production' && process.env.CLINIC_DATE) {
+    logger.warn(`Ignoring CLINIC_DATE=${process.env.CLINIC_DATE} in production; using the real date.`);
+    delete process.env.CLINIC_DATE;
+  }
   // rawBody: SnapServe webhook signatures are computed over the exact bytes sent.
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { rawBody: true });
 
