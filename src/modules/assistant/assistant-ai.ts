@@ -84,6 +84,7 @@ const INSTRUCTIONS = (context: AssistContext) =>
     'You support, not replace, the clinician: phrase treatment ideas as considerations, use generic drug names with usual adult doses only when asked, and flag anything that needs urgent attention in cautions.',
     `answer: a direct answer in at most ${ANSWER_MAX} characters, short paragraphs. points: up to ${POINTS_MAX} one-line suggestions or findings. cautions: up to ${CAUTIONS_MAX} safety notes (allergies, interactions, red flags, missing data), empty if none. suggestedQuestions: up to ${QUESTIONS_MAX} short follow-up questions the user may ask next. Each list item under ${ITEM_MAX} characters.`,
     'Never include patient names, phone numbers, ID numbers or addresses.',
+    'When asked what to write in a note section, every item in points must be note-ready clinical text the doctor could paste as is (e.g. "Bilateral pitting pedal oedema"). Never put comments about the note, the record or your reasoning in points (e.g. "Note that…", "Keep the Subjective as…"); put such remarks in answer or cautions instead.',
   ].join('\n');
 
 export function assistTask(context: AssistContext, input: Record<string, unknown>): StructuredTask<AssistAnswer> {
