@@ -52,7 +52,7 @@ export class AmbulanceController {
 
   @Get('alerts')
   @ApiBearerAuth()
-  @Roles(...FRONT)
+  @Roles(UserRole.DOCTOR)
   @ApiOperation({ summary: 'Runs the emergency alerts look at: active ones and arrivals of the last 15 minutes' })
   alerts() {
     return this.ambulance.alerts();
@@ -116,8 +116,9 @@ export class AmbulanceController {
 
   @Post('trips/:id/ack')
   @ApiBearerAuth()
-  @Roles(...FRONT)
-  @ApiOperation({ summary: 'I am on it: acknowledge the emergency alert for this run' })
+  // Only a doctor takes an emergency case (the first one becomes its doctor).
+  @Roles(UserRole.DOCTOR)
+  @ApiOperation({ summary: "Doctor's 'I'll take this case' / OK for the emergency alert of this run" })
   ack(@CurrentUser() user: unknown, @Param('id') id: string) {
     return this.ambulance.acknowledge(actorOf(user), id);
   }

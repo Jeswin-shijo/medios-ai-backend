@@ -22,6 +22,14 @@ export class RolesGuard implements CanActivate {
       if (/^\/api\/auth(\/|$)/.test(path)) return true;
       throw new ForbiddenException('Drivers can only use the ambulance driver app');
     }
+    // The eye hospital is a separate workstation with its own patients: an eye account reaches only routes that name
+    // the eye role (the /api/eye module) and its own sign-in routes, never the main hospital's records.
+    if (user?.role === UserRole.EYE) {
+      if (roles?.includes(UserRole.EYE)) return true;
+      const path = String(request.originalUrl ?? request.url ?? '').split('?')[0];
+      if (/^\/api\/auth(\/|$)/.test(path)) return true;
+      throw new ForbiddenException('Eye hospital accounts can only use the Eye Care workstation');
+    }
     if (!roles?.length) return true;
 
     if (!user || !roles.includes(user.role)) {

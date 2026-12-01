@@ -1,5 +1,5 @@
 export type AiProviderName = 'none' | 'sample' | 'claude';
-export type AiFeature = 'bedSuggestions' | 'coordinatorChat' | 'erAssist' | 'labSummary' | 'pharmacyExplain' | 'schedulingSummary' | 'revenueExplain' | 'revenueSummary' | 'dischargeCourse' | 'dischargeSummary' | 'supportSummary' | 'voiceToNotes' | 'useClinicalSuggestions' | 'imagingRead';
+export type AiFeature = 'bedSuggestions' | 'coordinatorChat' | 'erAssist' | 'labSummary' | 'pharmacyExplain' | 'schedulingSummary' | 'revenueExplain' | 'revenueSummary' | 'dischargeCourse' | 'dischargeSummary' | 'supportSummary' | 'voiceToNotes' | 'useClinicalSuggestions' | 'imagingRead' | 'eyeAssist' | 'eyeImageRead' | 'eyeCounsel' | 'eyeBrief';
 export type AiFailure = 'off' | 'timeout' | 'invalid' | 'provider_error';
 
 export interface AiImage {

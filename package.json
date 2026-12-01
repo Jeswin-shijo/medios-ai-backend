@@ -16,6 +16,7 @@
     "start:prod": "node dist/main",
     "preseed": "node scripts/seed-guard.js",
     "seed": "ts-node -r tsconfig-paths/register src/database/seed.ts",
+    "seed:eye": "ts-node -r tsconfig-paths/register src/database/seed-eye.ts",
     "import-beds": "ts-node -r tsconfig-paths/register src/database/import-beds.ts",
     "e2e:reception": "node scripts/e2e-reception.mjs",
     "create-user": "ts-node -r tsconfig-paths/register src/database/create-user.ts"

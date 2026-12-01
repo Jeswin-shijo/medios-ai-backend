@@ -12,6 +12,8 @@ export enum UserRole {
   LAB = 'lab',
   /** Ambulance driver: signs in only to the driver app (see RolesGuard). */
   DRIVER = 'driver',
+  /** Eye hospital staff: signs in only to the Eye Care workstation (/api/eye, see RolesGuard). */
+  EYE = 'eye',
 }
 
 @Schema({ timestamps: true })
