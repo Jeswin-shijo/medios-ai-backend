@@ -9,7 +9,7 @@ import { User, UserRole, UserSchema } from '../modules/users/schemas/user.schema
 //
 //   MONGODB_URI=... USER_EMAIL=... USER_PASSWORD=... USER_NAME="..." USER_ROLE=admin npm run create-user
 //
-// USER_ROLE: admin (default), doctor, nurse, pharmacist, lab or staff.
+// USER_ROLE: admin (default), doctor, nurse, pharmacist, lab, staff or driver (ambulance driver app only).
 // Optional for doctors: USER_SPECIALTY, USER_DEPARTMENT.
 
 const BCRYPT_ROUNDS = parseInt(process.env.BCRYPT_ROUNDS ?? '', 10) || 12;

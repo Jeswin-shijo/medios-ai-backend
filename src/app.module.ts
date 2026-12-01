@@ -28,6 +28,7 @@ import { DocumentsModule } from './modules/documents/documents.module';
 import { VitalsModule } from './modules/vitals/vitals.module';
 import { TasksAlertsModule } from './modules/tasks-alerts/tasks-alerts.module';
 import { MessagesModule } from './modules/messages/messages.module';
+import { AmbulanceModule } from './modules/ambulance/ambulance.module';
 import { KnowledgeModule } from './modules/knowledge/knowledge.module';
 import { VoiceToNotesModule } from './modules/voice-to-notes/voice-to-notes.module';
 import { DashboardModule } from './modules/dashboard/dashboard.module';
@@ -87,6 +88,7 @@ import { HealthController } from './health.controller';
     VitalsModule,
     TasksAlertsModule,
     MessagesModule,
+    AmbulanceModule,
     KnowledgeModule,
     VoiceToNotesModule,
     DashboardModule,

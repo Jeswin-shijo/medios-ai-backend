@@ -75,6 +75,18 @@ export default () => ({
       signingSecret: process.env.SNAPSERVE_SIGNING_SECRET || '',
     },
   },
+  whatsapp: {
+    // Emergency alerts on WhatsApp: 'meta' (WhatsApp Cloud API, real messages), 'simulated' (development: logged,
+    // nothing sent) or 'none'.
+    provider: (process.env.WHATSAPP_PROVIDER || (isProduction ? 'none' : 'simulated')).toLowerCase(),
+    token: process.env.WHATSAPP_TOKEN || '',
+    phoneNumberId: process.env.WHATSAPP_PHONE_NUMBER_ID || '',
+    // Messages a business starts must use an approved template; without one, plain text is sent (it only reaches
+    // numbers that messaged the business in the last 24 hours, or test numbers).
+    template: process.env.WHATSAPP_ALERT_TEMPLATE || '',
+    templateLang: process.env.WHATSAPP_TEMPLATE_LANG || 'en',
+    apiVersion: process.env.WHATSAPP_API_VERSION || 'v21.0',
+  },
   ai: {
     // Who answers AI requests: 'claude' (real), 'sample' (canned answers, development) or 'none'.
     provider: (process.env.AI_PROVIDER || (isProduction ? 'none' : 'sample')).toLowerCase(),

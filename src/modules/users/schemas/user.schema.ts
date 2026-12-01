@@ -10,6 +10,8 @@ export enum UserRole {
   NURSE = 'nurse',
   PHARMACIST = 'pharmacist',
   LAB = 'lab',
+  /** Ambulance driver: signs in only to the driver app (see RolesGuard). */
+  DRIVER = 'driver',
 }
 
 @Schema({ timestamps: true })

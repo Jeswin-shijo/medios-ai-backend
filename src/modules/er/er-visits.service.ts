@@ -441,6 +441,15 @@ export class ErVisitsService {
     if (!res?.deletedCount) throw new NotFoundException('Expected arrival not found');
   }
 
+  /** A tracked ambulance moved: the expected arrival's ETA follows its GPS. Only while it is still waiting. */
+  async updateExpectedEta(id: string, etaMinutes: number): Promise<void> {
+    if (!isValidObjectId(id) || !Number.isFinite(etaMinutes)) return;
+    const eta = Math.max(0, Math.min(24 * 60, Math.round(etaMinutes)));
+    await this.expected
+      .updateOne({ _id: id, state: 'waiting' }, { etaMinutes: eta, expectedAt: new Date(clinicNow().getTime() + eta * MIN_MS) })
+      .exec();
+  }
+
   /** Both times are on the clinic clock: the scheduler passes `clinicNow()`. */
   async expireExpected(now: Date): Promise<number> {
     const res = await this.expected.updateMany({ state: 'waiting', expectedAt: { $lt: new Date(now.getTime() - 2 * HOUR_MS) } }, { state: 'expired' }).exec();

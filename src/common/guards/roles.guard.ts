@@ -3,16 +3,27 @@ import { Reflector } from '@nestjs/core';
 import { ROLES_KEY } from '../decorators/roles.decorator';
 import { UserRole } from '../../modules/users/schemas/user.schema';
 
-/** Runs after JwtAuthGuard; routes without @Roles are open to any signed-in user. */
+/**
+ * Runs after JwtAuthGuard; routes without @Roles are open to any signed-in user, except ambulance drivers: a driver
+ * reaches only routes that name the driver role, and their own sign-in routes (/auth/*). Nothing else, so a driver
+ * account can never read patients, bills or notes.
+ */
 @Injectable()
 export class RolesGuard implements CanActivate {
   constructor(private reflector: Reflector) {}
 
   canActivate(context: ExecutionContext): boolean {
     const roles = this.reflector.getAllAndOverride<UserRole[]>(ROLES_KEY, [context.getHandler(), context.getClass()]);
+    const request = context.switchToHttp().getRequest();
+    const user = request.user;
+    if (user?.role === UserRole.DRIVER) {
+      if (roles?.includes(UserRole.DRIVER)) return true;
+      const path = String(request.originalUrl ?? request.url ?? '').split('?')[0];
+      if (/^\/api\/auth(\/|$)/.test(path)) return true;
+      throw new ForbiddenException('Drivers can only use the ambulance driver app');
+    }
     if (!roles?.length) return true;
 
-    const user = context.switchToHttp().getRequest().user;
     if (!user || !roles.includes(user.role)) {
       throw new ForbiddenException(`This action requires the ${roles.join(' or ')} role`);
     }

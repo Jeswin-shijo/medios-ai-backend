@@ -68,6 +68,8 @@ const STAFF_ACCOUNTS = [
   { email: 'pharmacy@medios.ai', name: 'Neethu George', department: 'Pharmacy', role: 'pharmacist' },
   { email: 'lab@medios.ai', name: 'Vishnu Prasad', department: 'Laboratory', role: 'lab' },
   { email: 'frontdesk@medios.ai', name: 'Front Desk', department: 'Reception', role: 'staff' },
+  // Ambulance driver: signs in to the driver app only.
+  { email: 'driver@medios.ai', name: 'Selvam (Driver)', department: 'Ambulance', role: 'driver' },
   // The pathologist validates what lab@ enters: results need two people.
   ...LAB_DEMO_ACCOUNTS,
 ];
